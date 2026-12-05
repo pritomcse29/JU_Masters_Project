@@ -11,3 +11,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
+
+class ProfileSerializer(serializers.Serializer):
+    phone = serializers.RegexField(r'^01\d{9}$', required=False)
+    nid = serializers.CharField(min_length=10, max_length=17, required=False)
+    emergency = serializers.RegexField(r'^01\d{9}$', required=False)

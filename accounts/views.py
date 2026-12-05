@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .permissions import IsAdminRole
 from .serializers import RegisterSerializer
+from .serializers import RegisterSerializer, ProfileSerializer
+from .models import Profile
 
 
 class RegisterView(generics.CreateAPIView):
@@ -29,3 +31,26 @@ class AdminOnlyView(APIView):
 
     def get(self, request):
         return Response({'message': 'Welcome, admin!'})
+
+class ProfileView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def data(self, profile):
+        return {
+            'phone': profile.get_field('phone'),
+            'nid': profile.get_field('nid'),
+            'emergency': profile.get_field('emergency'),
+        }
+
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        return Response(self.data(profile))
+
+    def put(self, request):
+        serializer = ProfileSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        for key, value in serializer.validated_data.items():
+            profile.set_field(key, value)
+        profile.save()
+        return Response(self.data(profile))

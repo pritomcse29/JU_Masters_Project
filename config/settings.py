@@ -162,7 +162,8 @@ SIMPLE_JWT = {
 }
 
 
-load_dotenv()
+# load_dotenv()
+load_dotenv(BASE_DIR / '.env')
 
 ENC_KEYS = {'v1': os.environ.get('ENC_KEY_V1', '')}
 ENC_CURRENT_KEY_VERSION = 'v1'
