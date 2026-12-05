@@ -11,6 +11,7 @@ from accounts.permissions import IsAdminRole, IsOperatorRole, IsPassengerRole
 from bookings.models import Booking
 from .models import Ticket
 from .signing import sign, verify
+import segno
 
 
 class IssueTicketView(APIView):
@@ -35,7 +36,8 @@ class IssueTicketView(APIView):
             'seat': booking.seat_number,
             'exp': int(ticket.expires_at.timestamp()),
         })
-        return Response({'token': token})
+        qr = segno.make(token, error='m').png_data_uri(scale=5)
+        return Response({'token': token, 'qr': qr})
 
 
 class VerifyTicketView(APIView):

@@ -88,3 +88,8 @@ class TicketTest(APITestCase):
         token = self.issue()
         res = self.client.post('/api/tickets/verify/', {'token': token})
         self.assertEqual(res.status_code, 403)
+    
+    def test_qr_image_returned(self):
+        self.client.force_authenticate(user=self.passenger)
+        res = self.client.post('/api/tickets/issue/', {'booking': self.booking.id})
+        self.assertTrue(res.data['qr'].startswith('data:image/png;base64,'))
