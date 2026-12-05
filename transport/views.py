@@ -17,12 +17,32 @@ class ScheduleListView(generics.ListAPIView):
     serializer_class = ScheduleSerializer
     permission_classes = [AllowAny]
 
+ 
     def get_queryset(self):
         qs = Schedule.objects.select_related('route', 'bus')
-        date = self.request.query_params.get('date')
-        stop = self.request.query_params.get('stop')
+        params = self.request.query_params
+        date = params.get('date')
+        stop = params.get('stop')
+        from_name = params.get('from')
+        to_name = params.get('to')
+
         if date:
             qs = qs.filter(departure_time__date=date)
         if stop:
             qs = qs.filter(route__route_stops__stop__name__icontains=stop).distinct()
+
+        if from_name and to_name:
+            keep = []
+            for s in qs:
+                items = [(rs.stop.name.lower(), rs.order) for rs in s.route.route_stops.select_related('stop')]
+                f = [o for n, o in items if from_name.lower() in n]
+                t = [o for n, o in items if to_name.lower() in n]
+                if f and t and min(f) < max(t):
+                    keep.append(s.id)
+            qs = qs.filter(id__in=keep)
         return qs
+    
+class ScheduleDetailView(generics.RetrieveAPIView):
+        queryset = Schedule.objects.select_related('route', 'bus')
+        serializer_class = ScheduleSerializer
+        permission_classes = [AllowAny]

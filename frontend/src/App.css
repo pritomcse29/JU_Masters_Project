@@ -1,5 +1,0 @@
-.page { max-width: 640px; margin: 0 auto; padding: 16px; text-align: left; }
-.card { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
-.card input, .search { padding: 8px; width: 100%; box-sizing: border-box; }
-button { padding: 8px 14px; cursor: pointer; }
-.error { color: red; }

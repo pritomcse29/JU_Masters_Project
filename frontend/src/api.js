@@ -22,9 +22,28 @@ export function isLoggedIn() {
   return !!sessionStorage.getItem('access')
 }
 
-export async function getSchedules(stop) {
-  const res = await api.get('/transport/schedules/', { params: { stop } })
+export async function getSchedules(params) {
+  const res = await api.get('/transport/schedules/', { params })
   return res.data
 }
 
+export async function getStops() {
+  const res = await api.get('/transport/stops/')
+  return res.data
+}
+
+export async function getSchedule(id) {
+  const res = await api.get(`/transport/schedules/${id}/`)
+  return res.data
+}
+
+export async function getSeats(scheduleId) {
+  const res = await api.get(`/bookings/seats/${scheduleId}/`)
+  return res.data
+}
+
+export async function createBooking(data) {
+  const res = await api.post('/bookings/', data)
+  return res.data
+}
 export default api

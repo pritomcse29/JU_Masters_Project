@@ -1,64 +1,37 @@
-import { useEffect, useState } from 'react'
-import { login, logout, isLoggedIn, getSchedules } from './api'
-import './App.css'
+import { useState } from 'react'
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
+import { logout, isLoggedIn } from './api'
+import Home from './pages/Home'
+import Login from './pages/Login'
+import Seats from './pages/Seats'
 
-function Login({ onDone }) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-
-  async function submit(e) {
-    e.preventDefault()
-    try {
-      await login(username, password)
-      onDone()
-    } catch {
-      setError('Wrong username or password')
-    }
-  }
-
+function Logo() {
   return (
-    <form onSubmit={submit} className="card">
-      <h2>Login</h2>
-      <input placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
-      <input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <button type="submit">Login</button>
-      {error && <p className="error">{error}</p>}
-    </form>
+    <Link to="/" className="text-2xl font-bold">
+      <span className="text-brand">Easy</span>
+      <span className="text-accent">Ticket</span>
+    </Link>
   )
 }
 
-function Schedules() {
-  const [stop, setStop] = useState('')
-  const [list, setList] = useState([])
-
-  useEffect(() => {
-    getSchedules(stop).then(setList)
-  }, [stop])
-
+function Navbar({ loggedIn, onLogout }) {
   return (
-    <div>
-      <input
-        className="search"
-        placeholder="Search by stop (e.g. JU)"
-        value={stop}
-        onChange={(e) => setStop(e.target.value)}
-      />
-      {list.length === 0 && <p>No schedule found</p>}
-      {list.map((s) => (
-        <div key={s.id} className="card">
-          <h3>{s.route}</h3>
-          <p>Bus: {s.bus} | Fare: {s.fare} Tk</p>
-          <p>Departure: {new Date(s.departure_time).toLocaleString()}</p>
-          <ul>
-            {s.stops.map((st) => (
-              <li key={st.stop}>{st.stop}: {st.time}</li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+    <nav className="bg-white border-b border-line">
+      <div className="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+        <Logo />
+        {loggedIn ? (
+          <button onClick={onLogout} className="text-sm font-medium text-brand">Logout</button>
+        ) : (
+          <Link to="/login" className="text-sm font-medium text-brand">Login</Link>
+        )}
+      </div>
+    </nav>
   )
+}
+
+function RequireAuth({ loggedIn, children }) {
+  const location = useLocation()
+  return loggedIn ? children : <Navigate to="/login" state={{ from: location }} replace />
 }
 
 export default function App() {
@@ -70,16 +43,16 @@ export default function App() {
   }
 
   return (
-    <div className="page">
-      <h1>E-Ticket</h1>
-      {loggedIn ? (
-        <div>
-          <button onClick={handleLogout}>Logout</button>
-          <Schedules />
-        </div>
-      ) : (
-        <Login onDone={() => setLoggedIn(true)} />
-      )}
+    <div className="min-h-screen">
+      <Navbar loggedIn={loggedIn} onLogout={handleLogout} />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login onDone={() => setLoggedIn(true)} />} />
+        <Route
+          path="/schedule/:id"
+          element={<RequireAuth loggedIn={loggedIn}><Seats /></RequireAuth>}
+        />
+      </Routes>
     </div>
   )
 }

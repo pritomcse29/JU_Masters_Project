@@ -24,5 +24,6 @@ class ScheduleSerializer(serializers.ModelSerializer):
         result = []
         for rs in obj.route.route_stops.all():
             t = start + timedelta(minutes=rs.offset_minutes)
-            result.append({'stop': rs.stop.name, 'time': t.strftime('%I:%M %p')})
+            # result.append({'stop': rs.stop.name, 'time': t.strftime('%I:%M %p')})
+            result.append({'id': rs.stop_id, 'stop': rs.stop.name, 'time': t.strftime('%I:%M %p')})
         return result
