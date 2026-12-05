@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'payments',
     'encryption',
     'tickets',
+    'forecast',
 ]
 
 MIDDLEWARE = [
