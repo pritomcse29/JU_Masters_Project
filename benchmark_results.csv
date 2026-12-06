@@ -1,4 +1,4 @@
 algorithm,encrypt_ms,decrypt_ms,stored_size_chars
-aes-gcm,0.0081,0.0069,52
-chacha20,0.0081,0.0078,52
-fernet,0.0294,0.027,100
+aes-gcm,0.0081,0.0068,52
+chacha20,0.0081,0.0074,52
+fernet,0.0276,0.0268,100
