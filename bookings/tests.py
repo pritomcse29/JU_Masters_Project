@@ -1,3 +1,54 @@
-from django.test import TestCase
+from datetime import timedelta
 
-# Create your tests here.
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from accounts.models import User
+from transport.models import Stop, Route, RouteStop, Bus, Schedule
+
+
+class BookingApiTest(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='b1', email='b1@t.com', password='Test@12345')
+        self.client.force_authenticate(user=self.user)
+        self.a = Stop.objects.create(name='A')
+        self.b = Stop.objects.create(name='B')
+        route = Route.objects.create(name='A to B')
+        RouteStop.objects.create(route=route, stop=self.a, order=1, offset_minutes=0)
+        RouteStop.objects.create(route=route, stop=self.b, order=2, offset_minutes=30)
+        bus = Bus.objects.create(name='Bus', plate_number='X-1', total_seats=40)
+        self.schedule = Schedule.objects.create(
+            route=route, bus=bus, departure_time=timezone.now() + timedelta(days=1), fare=100
+        )
+
+    def book(self, seat):
+        return self.client.post('/api/bookings/', {
+            'schedule': self.schedule.id, 'seat_number': seat,
+            'boarding_stop': self.a.id, 'dropping_stop': self.b.id,
+        })
+
+    def test_booking_and_my_list_have_names(self):
+        res = self.book(3)
+        self.assertEqual(res.status_code, 201)
+        res = self.client.get('/api/bookings/my/')
+        self.assertEqual(res.data[0]['route'], 'A to B')
+        self.assertEqual(res.data[0]['boarding_name'], 'A')
+
+    def test_same_seat_twice_rejected(self):
+        self.book(3)
+        self.assertEqual(self.book(3).status_code, 400)
+
+    def test_wrong_stop_order_rejected(self):
+        res = self.client.post('/api/bookings/', {
+            'schedule': self.schedule.id, 'seat_number': 4,
+            'boarding_stop': self.b.id, 'dropping_stop': self.a.id,
+        })
+        self.assertEqual(res.status_code, 400)
+
+    def test_cannot_cancel_other_users_booking(self):
+        self.book(5)
+        booking_id = self.client.get('/api/bookings/my/').data[0]['id']
+        other = User.objects.create_user(username='b2', email='b2@t.com', password='Test@12345')
+        self.client.force_authenticate(user=other)
+        res = self.client.post(f'/api/bookings/{booking_id}/cancel/')
+        self.assertEqual(res.status_code, 404)

@@ -3,9 +3,18 @@ from .models import Booking
 
 
 class BookingSerializer(serializers.ModelSerializer):
+    route = serializers.CharField(source='schedule.route.name', read_only=True)
+    departure_time = serializers.DateTimeField(source='schedule.departure_time', read_only=True)
+    fare = serializers.DecimalField(source='schedule.fare', max_digits=8, decimal_places=2, read_only=True)
+    boarding_name = serializers.CharField(source='boarding_stop.name', read_only=True)
+    dropping_name = serializers.CharField(source='dropping_stop.name', read_only=True)
+
     class Meta:
         model = Booking
-        fields = ['id', 'schedule', 'seat_number', 'boarding_stop', 'dropping_stop', 'status', 'created_at']
+        fields = [
+            'id', 'schedule', 'seat_number', 'boarding_stop', 'dropping_stop', 'status', 'created_at',
+            'route', 'departure_time', 'fare', 'boarding_name', 'dropping_name',
+        ]
         read_only_fields = ['id', 'status', 'created_at']
 
     def validate(self, data):

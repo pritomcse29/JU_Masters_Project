@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
-import { logout, isLoggedIn } from './api'
+import { logout, isLoggedIn, getMe } from './api'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Seats from './pages/Seats'
+import Pay from './pages/Pay'
+import Tickets from './pages/Tickets'
+import Verify from './pages/Verify'
 
 function Logo() {
   return (
@@ -14,13 +17,19 @@ function Logo() {
   )
 }
 
-function Navbar({ loggedIn, onLogout }) {
+function Navbar({ loggedIn, role, onLogout }) {
   return (
     <nav className="bg-white border-b border-line">
       <div className="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
         <Logo />
         {loggedIn ? (
-          <button onClick={onLogout} className="text-sm font-medium text-brand">Logout</button>
+          <div className="flex gap-4 items-center">
+            {role === 'passenger' && <Link to="/tickets" className="text-sm font-medium">My Tickets</Link>}
+            {(role === 'operator' || role === 'admin') && (
+              <Link to="/verify" className="text-sm font-medium">Verify Ticket</Link>
+            )}
+            <button onClick={onLogout} className="text-sm font-medium text-brand">Logout</button>
+          </div>
         ) : (
           <Link to="/login" className="text-sm font-medium text-brand">Login</Link>
         )}
@@ -36,6 +45,15 @@ function RequireAuth({ loggedIn, children }) {
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(isLoggedIn())
+  const [role, setRole] = useState('')
+
+  useEffect(() => {
+    if (loggedIn) {
+      getMe().then((me) => setRole(me.role)).catch(() => setRole(''))
+    } else {
+      setRole('')
+    }
+  }, [loggedIn])
 
   function handleLogout() {
     logout()
@@ -44,14 +62,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <Navbar loggedIn={loggedIn} onLogout={handleLogout} />
+      <Navbar loggedIn={loggedIn} role={role} onLogout={handleLogout} />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login onDone={() => setLoggedIn(true)} />} />
-        <Route
-          path="/schedule/:id"
-          element={<RequireAuth loggedIn={loggedIn}><Seats /></RequireAuth>}
-        />
+        <Route path="/schedule/:id" element={<RequireAuth loggedIn={loggedIn}><Seats /></RequireAuth>} />
+        <Route path="/pay/:id" element={<RequireAuth loggedIn={loggedIn}><Pay /></RequireAuth>} />
+        <Route path="/tickets" element={<RequireAuth loggedIn={loggedIn}><Tickets /></RequireAuth>} />
+        <Route path="/verify" element={<RequireAuth loggedIn={loggedIn}><Verify /></RequireAuth>} />
       </Routes>
     </div>
   )

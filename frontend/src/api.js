@@ -46,4 +46,34 @@ export async function createBooking(data) {
   const res = await api.post('/bookings/', data)
   return res.data
 }
+
+export async function getMyBookings() {
+  const res = await api.get('/bookings/my/')
+  return res.data
+}
+
+export async function payBooking(booking, outcome) {
+  const res = await api.post('/payments/pay/', { booking, outcome })
+  return res.data
+}
+
+export async function issueTicket(booking) {
+  const res = await api.post('/tickets/issue/', { booking })
+  return res.data
+}
+
+export async function cancelBooking(id) {
+  const res = await api.post(`/bookings/${id}/cancel/`)
+  return res.data
+}
+
+export async function getMe() {
+  const res = await api.get('/auth/me/')
+  return res.data
+}
+
+export async function verifyTicket(token) {
+  const res = await api.post('/tickets/verify/', { token })
+  return res.data
+}
 export default api

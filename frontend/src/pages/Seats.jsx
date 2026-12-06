@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { getSchedule, getSeats, createBooking } from '../api'
+
 
 export default function Seats() {
   const { id } = useParams()
   const [query] = useSearchParams()
+  const navigate = useNavigate()
   const [schedule, setSchedule] = useState(null)
   const [seats, setSeats] = useState([])
   const [selected, setSelected] = useState(null)
@@ -30,15 +32,13 @@ export default function Seats() {
     setError('')
     setMessage('')
     try {
-      await createBooking({
+      const booking = await createBooking({
         schedule: Number(id),
         seat_number: selected,
         boarding_stop: Number(boarding),
         dropping_stop: Number(dropping),
       })
-      setMessage('Seat ' + selected + ' booked. Payment page comes in the next step.')
-      setSelected(null)
-      load()
+      navigate('/pay/' + booking.id)
     } catch (err) {
       const data = err.response && err.response.data
       if (err.response && err.response.status === 403) setError('Only passengers can book seats.')
