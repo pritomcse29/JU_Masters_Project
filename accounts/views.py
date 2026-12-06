@@ -6,7 +6,8 @@ from .permissions import IsAdminRole
 from .serializers import RegisterSerializer
 from .serializers import RegisterSerializer, ProfileSerializer
 from .models import Profile
-
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -54,3 +55,7 @@ class ProfileView(APIView):
             profile.set_field(key, value)
         profile.save()
         return Response(self.data(profile))
+    
+class ThrottledLoginView(TokenObtainPairView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'

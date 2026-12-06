@@ -171,3 +171,4 @@ ENC_KEYS = {'v1': os.environ.get('ENC_KEY_V1', '')}
 ENC_CURRENT_KEY_VERSION = 'v1'
 
 HMAC_KEY = os.environ.get('HMAC_KEY', '')
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {'login': '10/min'}
