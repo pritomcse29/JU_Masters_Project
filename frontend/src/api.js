@@ -76,4 +76,19 @@ export async function verifyTicket(token) {
   const res = await api.post('/tickets/verify/', { token })
   return res.data
 }
+
+export async function register(username, email, password) {
+  const res = await api.post('/auth/register/', { username, email, password })
+  return res.data
+}
+
+export async function getProfile() {
+  const res = await api.get('/auth/profile/')
+  return res.data
+}
+
+export async function saveProfile(data) {
+  const res = await api.put('/auth/profile/', data)
+  return res.data
+}
 export default api

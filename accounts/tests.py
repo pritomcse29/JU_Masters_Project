@@ -48,3 +48,28 @@ class ProfileTest(APITestCase):
         self.client.force_authenticate(user=other)
         res = self.client.get('/api/auth/profile/')
         self.assertEqual(res.data['phone'], '')
+        
+class RegisterTest(APITestCase):
+    URL = '/api/auth/register/'
+
+    def post(self, **extra):
+        data = {'username': 'n1', 'email': 'n1@t.com', 'password': 'Test@12345'}
+        data.update(extra)
+        return self.client.post(self.URL, data, format='json')
+
+    def test_register_creates_passenger(self):
+        res = self.post()
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(User.objects.get(username='n1').role, 'passenger')
+        self.assertNotIn('password', res.data)
+
+    def test_cannot_register_as_admin(self):
+        self.post(role='admin')
+        self.assertEqual(User.objects.get(username='n1').role, 'passenger')
+
+    def test_short_password_rejected(self):
+        self.assertEqual(self.post(password='123').status_code, 400)
+
+    def test_duplicate_email_rejected(self):
+        self.post()
+        self.assertEqual(self.post(username='n2').status_code, 400)

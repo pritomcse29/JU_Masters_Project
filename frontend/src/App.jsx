@@ -3,6 +3,8 @@ import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { logout, isLoggedIn, getMe } from './api'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import Register from './pages/Register'
+import Profile from './pages/Profile'
 import Seats from './pages/Seats'
 import Pay from './pages/Pay'
 import Tickets from './pages/Tickets'
@@ -28,10 +30,14 @@ function Navbar({ loggedIn, role, onLogout }) {
             {(role === 'operator' || role === 'admin') && (
               <Link to="/verify" className="text-sm font-medium">Verify Ticket</Link>
             )}
+            <Link to="/profile" className="text-sm font-medium">Profile</Link>
             <button onClick={onLogout} className="text-sm font-medium text-brand">Logout</button>
           </div>
         ) : (
-          <Link to="/login" className="text-sm font-medium text-brand">Login</Link>
+          <div className="flex gap-4 items-center">
+            <Link to="/register" className="text-sm font-medium">Register</Link>
+            <Link to="/login" className="text-sm font-medium text-brand">Login</Link>
+          </div>
         )}
       </div>
     </nav>
@@ -60,16 +66,20 @@ export default function App() {
     setLoggedIn(false)
   }
 
+  const guard = (page) => <RequireAuth loggedIn={loggedIn}>{page}</RequireAuth>
+
   return (
     <div className="min-h-screen">
       <Navbar loggedIn={loggedIn} role={role} onLogout={handleLogout} />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login onDone={() => setLoggedIn(true)} />} />
-        <Route path="/schedule/:id" element={<RequireAuth loggedIn={loggedIn}><Seats /></RequireAuth>} />
-        <Route path="/pay/:id" element={<RequireAuth loggedIn={loggedIn}><Pay /></RequireAuth>} />
-        <Route path="/tickets" element={<RequireAuth loggedIn={loggedIn}><Tickets /></RequireAuth>} />
-        <Route path="/verify" element={<RequireAuth loggedIn={loggedIn}><Verify /></RequireAuth>} />
+        <Route path="/register" element={<Register onDone={() => setLoggedIn(true)} />} />
+        <Route path="/profile" element={guard(<Profile />)} />
+        <Route path="/schedule/:id" element={guard(<Seats />)} />
+        <Route path="/pay/:id" element={guard(<Pay />)} />
+        <Route path="/tickets" element={guard(<Tickets />)} />
+        <Route path="/verify" element={guard(<Verify />)} />
       </Routes>
     </div>
   )
