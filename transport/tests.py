@@ -35,3 +35,15 @@ class SearchTest(APITestCase):
         res = self.client.get(f'/api/transport/schedules/{sid}/')
         self.assertEqual(res.status_code, 200)
         self.assertIn('id', res.data['stops'][0])
+    def test_bus_type_filter(self):
+        route = Route.objects.first()
+        ac_bus = Bus.objects.create(name='AC Bus', plate_number='X-2', total_seats=40, bus_type='ac')
+        Schedule.objects.create(
+            route=route, bus=ac_bus, departure_time=timezone.now() + timedelta(days=1), fare=200
+        )
+        url = '/api/transport/schedules/'
+        self.assertEqual(len(self.client.get(url).data), 2)
+        res = self.client.get(url, {'bus_type': 'ac'})
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]['bus_type'], 'ac')
+        self.assertEqual(len(self.client.get(url, {'bus_type': 'non_ac'}).data), 1)

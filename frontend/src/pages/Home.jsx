@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getSchedules, getStops } from '../api'
 
+function TypeBadge({ type, label }) {
+  const color = type === 'ac' ? 'bg-blue-100 text-brand' : 'bg-gray-100 text-gray-600'
+  return <span className={'text-xs font-medium px-2 py-0.5 rounded-full ' + color}>{label}</span>
+}
+
 function ScheduleCard({ s, from, to }) {
   const times = Object.fromEntries(s.stops.map((x) => [x.stop.toLowerCase(), x.time]))
   const key = Object.keys(times).find((k) => from && k.includes(from.toLowerCase()))
@@ -17,7 +22,9 @@ function ScheduleCard({ s, from, to }) {
       <div className="flex justify-between items-start gap-2">
         <div>
           <h3 className="font-semibold">{s.route}</h3>
-          <p className="text-sm text-gray-500">{s.bus}</p>
+          <p className="text-sm text-gray-500 flex items-center gap-2">
+            {s.bus} <TypeBadge type={s.bus_type} label={s.bus_type_label} />
+          </p>
           <p className="text-sm font-medium text-brand">{depDate}</p>
         </div>
         <p className="text-lg font-bold text-brand whitespace-nowrap">{s.fare} Tk</p>
@@ -49,6 +56,7 @@ export default function Home() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [busType, setBusType] = useState('')
   const [filters, setFilters] = useState({})
   const [list, setList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -63,6 +71,7 @@ export default function Home() {
     if (filters.from) params.from = filters.from
     if (filters.to) params.to = filters.to
     if (filters.date) params.date = filters.date
+    if (filters.busType) params.bus_type = filters.busType
     setLoading(true)
     setError('')
     getSchedules(params)
@@ -71,7 +80,7 @@ export default function Home() {
       .finally(() => setLoading(false))
   }, [filters])
 
-  const box = 'border border-line rounded-lg p-3 w-full'
+  const box = 'border border-line rounded-lg p-3 w-full bg-white'
 
   return (
     <div>
@@ -83,15 +92,20 @@ export default function Home() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 -mt-6 pb-10">
-        <div className="bg-white border border-line rounded-2xl shadow-sm p-5 grid gap-3 md:grid-cols-4">
+        <div className="bg-white border border-line rounded-2xl shadow-sm p-5 grid gap-3 md:grid-cols-5">
           <datalist id="stops">
             {stops.map((s) => <option key={s.id} value={s.name} />)}
           </datalist>
           <input list="stops" className={box} placeholder="From" value={from} onChange={(e) => setFrom(e.target.value)} />
           <input list="stops" className={box} placeholder="To" value={to} onChange={(e) => setTo(e.target.value)} />
           <input type="date" className={box} value={date} onChange={(e) => setDate(e.target.value)} />
+          <select className={box} value={busType} onChange={(e) => setBusType(e.target.value)}>
+            <option value="">All bus types</option>
+            <option value="ac">AC</option>
+            <option value="non_ac">Non-AC</option>
+          </select>
           <button
-            onClick={() => setFilters({ from, to, date })}
+            onClick={() => setFilters({ from, to, date, busType })}
             className="bg-accent text-ink font-semibold rounded-lg p-3"
           >
             Search Bus
@@ -117,7 +131,7 @@ export default function Home() {
           {loading && <p className="text-gray-500">Searching...</p>}
           {error && <p className="text-red-600">{error}</p>}
           {!loading && !error && list.length === 0 && (
-            <p className="text-gray-500">No bus found. Try another stop or date.</p>
+            <p className="text-gray-500">No bus found. Try another stop, date or bus type.</p>
           )}
           {!loading && list.map((s) => <ScheduleCard key={s.id} s={s} from={filters.from} to={filters.to} />)}
         </div>

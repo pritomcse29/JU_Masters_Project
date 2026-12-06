@@ -13,11 +13,13 @@ class StopSerializer(serializers.ModelSerializer):
 class ScheduleSerializer(serializers.ModelSerializer):
     route = serializers.CharField(source='route.name')
     bus = serializers.CharField(source='bus.name')
+    bus_type = serializers.CharField(source='bus.bus_type')
+    bus_type_label = serializers.CharField(source='bus.get_bus_type_display')
     stops = serializers.SerializerMethodField()
 
     class Meta:
         model = Schedule
-        fields = ['id', 'route', 'bus', 'departure_time', 'fare', 'stops']
+        fields = ['id', 'route', 'bus', 'bus_type', 'bus_type_label', 'departure_time', 'fare', 'stops']
 
     def get_stops(self, obj):
         start = timezone.localtime(obj.departure_time)

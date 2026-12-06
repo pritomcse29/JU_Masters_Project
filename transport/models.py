@@ -25,14 +25,26 @@ class RouteStop(models.Model):
         ordering = ['order']
         unique_together = ('route', 'order')
 
-
 class Bus(models.Model):
+    BUS_TYPES = [
+        ('ac', 'AC'),
+        ('non_ac', 'Non-AC'),
+    ]
     name = models.CharField(max_length=100)
     plate_number = models.CharField(max_length=30, unique=True)
     total_seats = models.PositiveIntegerField(default=40)
+    bus_type = models.CharField(max_length=10, choices=BUS_TYPES, default='non_ac')
 
     def __str__(self):
         return f'{self.name} ({self.plate_number})'
+
+# class Bus(models.Model):
+#     name = models.CharField(max_length=100)
+#     plate_number = models.CharField(max_length=30, unique=True)
+#     total_seats = models.PositiveIntegerField(default=40)
+
+#     def __str__(self):
+#         return f'{self.name} ({self.plate_number})'
 
 
 class Schedule(models.Model):

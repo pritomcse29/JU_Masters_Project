@@ -25,6 +25,10 @@ class ScheduleListView(generics.ListAPIView):
         stop = params.get('stop')
         from_name = params.get('from')
         to_name = params.get('to')
+        bus_type = params.get('bus_type')
+        
+        if bus_type in ('ac', 'non_ac'):
+            qs = qs.filter(bus__bus_type=bus_type)
 
         if date:
             qs = qs.filter(departure_time__date=date)

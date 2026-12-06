@@ -11,7 +11,12 @@ class RouteAdmin(admin.ModelAdmin):
     inlines = [RouteStopInline]
 
 
+class BusAdmin(admin.ModelAdmin):
+    list_display = ('name', 'plate_number', 'bus_type', 'total_seats')
+    list_filter = ('bus_type',)
+
+
 admin.site.register(Stop)
 admin.site.register(Route, RouteAdmin)
-admin.site.register(Bus)
+admin.site.register(Bus, BusAdmin)
 admin.site.register(Schedule)
