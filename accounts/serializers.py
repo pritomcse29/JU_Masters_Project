@@ -1,6 +1,7 @@
-from rest_framework import serializers
-from .models import User
 from django.contrib.auth.password_validation import validate_password as check_password_strength
+from rest_framework import serializers
+
+from .models import User
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -10,11 +11,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ['username', 'email', 'password']
 
-    def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
     def validate_password(self, value):
         check_password_strength(value)
         return value
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
+
 
 class ProfileSerializer(serializers.Serializer):
     phone = serializers.RegexField(r'^01\d{9}$', required=False)

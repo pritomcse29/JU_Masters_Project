@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import Booking
+
+from .models import Booking, release_expired_bookings
 
 
 class BookingSerializer(serializers.ModelSerializer):
@@ -12,12 +13,14 @@ class BookingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Booking
         fields = [
-            'id', 'schedule', 'seat_number', 'boarding_stop', 'dropping_stop', 'status', 'created_at',
+            'id', 'schedule', 'seat_number', 'boarding_stop', 'dropping_stop', 'status',
+            'created_at', 'expires_at',
             'route', 'departure_time', 'fare', 'boarding_name', 'dropping_name',
         ]
-        read_only_fields = ['id', 'status', 'created_at']
+        read_only_fields = ['id', 'status', 'created_at', 'expires_at']
 
     def validate(self, data):
+        release_expired_bookings()
         schedule = data['schedule']
         seat = data['seat_number']
 
@@ -32,7 +35,9 @@ class BookingSerializer(serializers.ModelSerializer):
         if b >= d:
             raise serializers.ValidationError('Boarding must be before dropping')
 
-        taken = Booking.objects.filter(schedule=schedule, seat_number=seat).exclude(status='cancelled')
+        taken = Booking.objects.filter(schedule=schedule, seat_number=seat).exclude(
+            status__in=['cancelled', 'expired']
+        )
         if taken.exists():
             raise serializers.ValidationError('Seat already booked')
         return data

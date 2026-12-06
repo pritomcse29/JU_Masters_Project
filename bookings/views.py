@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsPassengerRole
 from transport.models import Schedule
-from .models import Booking
+from .models import Booking, release_expired_bookings
 from .serializers import BookingSerializer
 
 
@@ -28,6 +28,7 @@ class MyBookingsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        release_expired_bookings()
         return Booking.objects.filter(user=self.request.user).order_by('-created_at')
 
 
@@ -36,6 +37,8 @@ class CancelBookingView(APIView):
 
     def post(self, request, pk):
         booking = get_object_or_404(Booking, pk=pk, user=request.user)
+        if booking.status in ('cancelled', 'expired'):
+            raise ValidationError('Booking is already closed')
         booking.status = 'cancelled'
         booking.save()
         return Response({'status': 'cancelled'})
@@ -45,10 +48,11 @@ class SeatListView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, schedule_id):
+        release_expired_bookings()
         schedule = get_object_or_404(Schedule, pk=schedule_id)
         taken = set(
             Booking.objects.filter(schedule=schedule)
-            .exclude(status='cancelled')
+            .exclude(status__in=['cancelled', 'expired'])
             .values_list('seat_number', flat=True)
         )
         seats = [{'seat': n, 'booked': n in taken} for n in range(1, schedule.bus.total_seats + 1)]

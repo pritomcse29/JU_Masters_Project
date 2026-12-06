@@ -1,13 +1,14 @@
 from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
-from .permissions import IsAdminRole
-from .serializers import RegisterSerializer
-from .serializers import RegisterSerializer, ProfileSerializer
-from .models import Profile
 from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
+
+from .models import Profile
+from .permissions import IsAdminRole
+from .serializers import RegisterSerializer, ProfileSerializer
+
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -25,13 +26,13 @@ class MeView(APIView):
             'role': user.role,
         })
 
-    
 
 class AdminOnlyView(APIView):
     permission_classes = [IsAdminRole]
 
     def get(self, request):
         return Response({'message': 'Welcome, admin!'})
+
 
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
@@ -55,7 +56,8 @@ class ProfileView(APIView):
             profile.set_field(key, value)
         profile.save()
         return Response(self.data(profile))
-    
+
+
 class ThrottledLoginView(TokenObtainPairView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'

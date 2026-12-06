@@ -1,11 +1,12 @@
 import uuid
+
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsPassengerRole
-from bookings.models import Booking
+from bookings.models import Booking, release_expired_bookings
 from .models import Payment
 
 
@@ -13,6 +14,7 @@ class DemoPayView(APIView):
     permission_classes = [IsPassengerRole]
 
     def post(self, request):
+        release_expired_bookings()
         booking = get_object_or_404(
             Booking, pk=request.data.get('booking'), user=request.user
         )
@@ -20,6 +22,8 @@ class DemoPayView(APIView):
 
         if outcome not in ('success', 'failed', 'cancelled'):
             raise ValidationError('outcome must be success, failed or cancelled')
+        if booking.status == 'expired':
+            raise ValidationError('Booking expired. Please book again.')
         if booking.status != 'pending':
             raise ValidationError('Booking is not pending')
 

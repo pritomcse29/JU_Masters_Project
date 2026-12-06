@@ -5,6 +5,7 @@ from rest_framework.test import APITestCase
 
 from accounts.models import User
 from transport.models import Stop, Route, RouteStop, Bus, Schedule
+from .models import Booking
 
 
 class BookingApiTest(APITestCase):
@@ -52,3 +53,26 @@ class BookingApiTest(APITestCase):
         self.client.force_authenticate(user=other)
         res = self.client.post(f'/api/bookings/{booking_id}/cancel/')
         self.assertEqual(res.status_code, 404)
+
+    def test_new_booking_has_expiry(self):
+        res = self.book(5)
+        self.assertIsNotNone(res.data['expires_at'])
+
+    def test_expired_booking_frees_seat(self):
+        self.book(3)
+        Booking.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+        res = self.client.get(f'/api/bookings/seats/{self.schedule.id}/')
+        self.assertFalse(res.data[2]['booked'])
+        self.assertEqual(Booking.objects.get().status, 'expired')
+        other = User.objects.create_user(username='b3', email='b3@t.com', password='Test@12345')
+        self.client.force_authenticate(user=other)
+        self.assertEqual(self.book(3).status_code, 201)
+
+    def test_expired_booking_cannot_be_paid(self):
+        self.book(4)
+        booking = Booking.objects.get()
+        Booking.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+        res = self.client.post('/api/payments/pay/', {'booking': booking.id, 'outcome': 'success'})
+        self.assertEqual(res.status_code, 400)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, 'expired')

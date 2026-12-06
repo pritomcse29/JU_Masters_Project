@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminRole, IsOperatorRole
-from bookings.models import Booking
+from bookings.models import Booking, release_expired_bookings
 from transport.models import Schedule
 from .ml import predict
 
@@ -32,7 +32,9 @@ class DashboardView(APIView):
     permission_classes = [IsAdminRole]
 
     def get(self, request):
-        counts = {'pending': 0, 'confirmed': 0, 'cancelled': 0}
+        release_expired_bookings()
+
+        counts = {'pending': 0, 'confirmed': 0, 'cancelled': 0, 'expired': 0}
         for row in Booking.objects.values('status').annotate(n=Count('id')):
             counts[row['status']] = row['n']
 
@@ -50,7 +52,9 @@ class DashboardView(APIView):
                 predicted = predict(when.weekday(), when.hour, 0)
             except FileNotFoundError:
                 predicted = None
-            booked = Booking.objects.filter(schedule=s).exclude(status='cancelled').count()
+            booked = Booking.objects.filter(schedule=s).exclude(
+                status__in=['cancelled', 'expired']
+            ).count()
             upcoming.append({
                 'id': s.id,
                 'route': s.route.name,
