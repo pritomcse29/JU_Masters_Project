@@ -9,6 +9,7 @@ import Seats from './pages/Seats'
 import Pay from './pages/Pay'
 import Tickets from './pages/Tickets'
 import Verify from './pages/Verify'
+import Dashboard from './pages/Dashboard'
 
 function Logo() {
   return (
@@ -27,6 +28,7 @@ function Navbar({ loggedIn, role, onLogout }) {
         {loggedIn ? (
           <div className="flex gap-4 items-center">
             {role === 'passenger' && <Link to="/tickets" className="text-sm font-medium">My Tickets</Link>}
+            {role === 'admin' && <Link to="/dashboard" className="text-sm font-medium">Dashboard</Link>}
             {(role === 'operator' || role === 'admin') && (
               <Link to="/verify" className="text-sm font-medium">Verify Ticket</Link>
             )}
@@ -80,6 +82,7 @@ export default function App() {
         <Route path="/pay/:id" element={guard(<Pay />)} />
         <Route path="/tickets" element={guard(<Tickets />)} />
         <Route path="/verify" element={guard(<Verify />)} />
+        <Route path="/dashboard" element={guard(<Dashboard />)} />
       </Routes>
     </div>
   )

@@ -91,4 +91,9 @@ export async function saveProfile(data) {
   const res = await api.put('/auth/profile/', data)
   return res.data
 }
+
+export async function getDashboard() {
+  const res = await api.get('/forecast/dashboard/')
+  return res.data
+}
 export default api

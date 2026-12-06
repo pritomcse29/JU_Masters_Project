@@ -3,7 +3,12 @@ from rest_framework.test import APITestCase
 
 from accounts.models import User
 from .ml import predict, train
+from datetime import timedelta
 
+from django.utils import timezone
+
+from bookings.models import Booking
+from transport.models import Stop, Route, Bus, Schedule
 
 class ForecastTest(SimpleTestCase):
     def test_model_beats_baseline(self):
@@ -27,3 +32,36 @@ class ForecastPermissionTest(APITestCase):
         self.client.force_authenticate(user=user)
         res = self.client.get('/api/forecast/predict/?schedule=1')
         self.assertEqual(res.status_code, 403)
+
+
+class DashboardTest(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='ad', email='ad@t.com', password='Test@12345', role='admin'
+        )
+        self.passenger = User.objects.create_user(
+            username='pa', email='pa@t.com', password='Test@12345'
+        )
+        a = Stop.objects.create(name='A')
+        b = Stop.objects.create(name='B')
+        route = Route.objects.create(name='A to B')
+        bus = Bus.objects.create(name='Bus', plate_number='X-1', total_seats=40)
+        schedule = Schedule.objects.create(
+            route=route, bus=bus, departure_time=timezone.now() + timedelta(days=1), fare=100
+        )
+        Booking.objects.create(
+            user=self.passenger, schedule=schedule, seat_number=1,
+            boarding_stop=a, dropping_stop=b, status='confirmed',
+        )
+
+    def test_admin_sees_counts_and_revenue(self):
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.get('/api/forecast/dashboard/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['bookings']['confirmed'], 1)
+        self.assertEqual(res.data['revenue'], '100.00')
+        self.assertEqual(res.data['upcoming'][0]['booked'], 1)
+
+    def test_passenger_blocked(self):
+        self.client.force_authenticate(user=self.passenger)
+        self.assertEqual(self.client.get('/api/forecast/dashboard/').status_code, 403)
