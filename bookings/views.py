@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsPassengerRole
+from audit.utils import log
 from transport.models import Schedule
 from .models import Booking, release_expired_bookings
 from .serializers import BookingSerializer
@@ -18,9 +19,13 @@ class BookingCreateView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         try:
-            serializer.save(user=self.request.user)
+            booking = serializer.save(user=self.request.user)
         except IntegrityError:
             raise ValidationError('Seat already booked')
+        log(
+            'booking_created', request=self.request,
+            detail=f'booking {booking.id}, schedule {booking.schedule_id}, seat {booking.seat_number}',
+        )
 
 
 class MyBookingsView(generics.ListAPIView):
@@ -41,6 +46,7 @@ class CancelBookingView(APIView):
             raise ValidationError('Booking is already closed')
         booking.status = 'cancelled'
         booking.save()
+        log('booking_cancelled', request=request, detail=f'booking {booking.id}')
         return Response({'status': 'cancelled'})
 
 

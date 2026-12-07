@@ -33,16 +33,17 @@ class DashboardView(APIView):
 
     def get(self, request):
         release_expired_bookings()
+        real = Booking.objects.filter(schedule__is_synthetic=False)
 
         counts = {'pending': 0, 'confirmed': 0, 'cancelled': 0, 'expired': 0}
-        for row in Booking.objects.values('status').annotate(n=Count('id')):
+        for row in real.values('status').annotate(n=Count('id')):
             counts[row['status']] = row['n']
 
-        total = Booking.objects.filter(status='confirmed').aggregate(t=Sum('schedule__fare'))['t']
+        total = real.filter(status='confirmed').aggregate(t=Sum('schedule__fare'))['t']
 
         schedules = (
             Schedule.objects.select_related('route', 'bus')
-            .filter(departure_time__gte=timezone.now())
+            .filter(is_synthetic=False, departure_time__gte=timezone.now())
             .order_by('departure_time')[:10]
         )
         upcoming = []

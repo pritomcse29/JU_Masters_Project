@@ -1,8 +1,9 @@
 from rest_framework import generics
 from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny
-from .models import Stop, Schedule
-from .serializers import StopSerializer, ScheduleSerializer
+
+from .models import Bus, Stop, Schedule
+from .serializers import BusSerializer, StopSerializer, ScheduleSerializer
 
 
 class StopListView(generics.ListAPIView):
@@ -13,23 +14,32 @@ class StopListView(generics.ListAPIView):
     search_fields = ['name']
 
 
+class BusListView(generics.ListAPIView):
+    queryset = Bus.objects.all().order_by('name')
+    serializer_class = BusSerializer
+    permission_classes = [AllowAny]
+
+
 class ScheduleListView(generics.ListAPIView):
     serializer_class = ScheduleSerializer
     permission_classes = [AllowAny]
 
- 
     def get_queryset(self):
-        qs = Schedule.objects.select_related('route', 'bus')
+        qs = Schedule.objects.select_related('route', 'bus').filter(
+            is_synthetic=False
+        ).order_by('departure_time')
         params = self.request.query_params
         date = params.get('date')
         stop = params.get('stop')
         from_name = params.get('from')
         to_name = params.get('to')
         bus_type = params.get('bus_type')
-        
+        bus_name = params.get('bus')
+
         if bus_type in ('ac', 'non_ac'):
             qs = qs.filter(bus__bus_type=bus_type)
-
+        if bus_name:
+            qs = qs.filter(bus__name__iexact=bus_name)
         if date:
             qs = qs.filter(departure_time__date=date)
         if stop:
@@ -45,8 +55,9 @@ class ScheduleListView(generics.ListAPIView):
                     keep.append(s.id)
             qs = qs.filter(id__in=keep)
         return qs
-    
+
+
 class ScheduleDetailView(generics.RetrieveAPIView):
-        queryset = Schedule.objects.select_related('route', 'bus')
-        serializer_class = ScheduleSerializer
-        permission_classes = [AllowAny]
+    queryset = Schedule.objects.select_related('route', 'bus')
+    serializer_class = ScheduleSerializer
+    permission_classes = [AllowAny]

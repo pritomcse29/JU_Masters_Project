@@ -1,36 +1,32 @@
-import csv
-import random
 from pathlib import Path
 
 import joblib
+from django.db.models import Count
+from django.utils import timezone
 from sklearn.ensemble import RandomForestRegressor
 
-BASE = Path(__file__).resolve().parent
-MODEL_PATH = BASE / 'demand_model.joblib'
-CSV_PATH = BASE / 'synthetic_demand_data.csv'
-HOURS = [6, 8, 10, 13, 16, 18, 20]
-DAYS = 240
-TRAIN_DAYS = 192
+from bookings.models import Booking
+from transport.models import Schedule
+
+MODEL_PATH = Path(__file__).resolve().parent / 'demand_model.joblib'
 
 
-def make_synthetic_data(seed=42):
-    # SYNTHETIC (fake) data: not real bookings
-    random.seed(seed)
+class NotEnoughData(Exception):
+    pass
+
+
+def load_history():
+    # one row per past schedule: [weekday, hour, confirmed bookings]
+    now = timezone.now()
+    counts = dict(
+        Booking.objects.filter(status='confirmed', schedule__departure_time__lt=now)
+        .values('schedule').annotate(n=Count('id')).values_list('schedule', 'n')
+    )
     rows = []
-    for day in range(DAYS):
-        weekday = day % 7  # Monday = 0
-        holiday = 1 if random.random() < 0.08 else 0
-        for hour in HOURS:
-            seats = 15
-            if hour in (6, 8, 16, 18):
-                seats += 15
-            if weekday in (4, 5):
-                seats -= 6
-            if holiday:
-                seats -= 8
-            seats += random.randint(-4, 4)
-            seats = max(0, min(40, seats))
-            rows.append([day, weekday, hour, holiday, seats])
+    past = Schedule.objects.filter(departure_time__lt=now).order_by('departure_time')
+    for schedule_id, departure in past.values_list('id', 'departure_time'):
+        local = timezone.localtime(departure)
+        rows.append([local.weekday(), local.hour, counts.get(schedule_id, 0)])
     return rows
 
 
@@ -39,39 +35,45 @@ def rmse(actual, predicted):
     return (total / len(actual)) ** 0.5
 
 
-def train(save_csv=False):
-    rows = make_synthetic_data()
-    if save_csv:
-        with open(CSV_PATH, 'w', newline='') as f:
-            writer = csv.writer(f)
-            writer.writerow(['day', 'weekday', 'hour', 'holiday', 'seats'])
-            writer.writerows(rows)
+def train(path=None, min_rows=100):
+    rows = load_history()
+    if len(rows) < min_rows:
+        raise NotEnoughData(f'Only {len(rows)} past schedules found, need at least {min_rows}.')
 
-    train_rows = [r for r in rows if r[0] < TRAIN_DAYS]
-    test_rows = [r for r in rows if r[0] >= TRAIN_DAYS]
+    split = int(len(rows) * 0.8)
+    train_rows = rows[:split]
+    test_rows = rows[split:]
 
-    x_train = [r[1:4] for r in train_rows]
-    y_train = [r[4] for r in train_rows]
-    x_test = [r[1:4] for r in test_rows]
-    y_test = [r[4] for r in test_rows]
+    x_train = [r[:2] for r in train_rows]
+    y_train = [r[2] for r in train_rows]
+    x_test = [r[:2] for r in test_rows]
+    y_test = [r[2] for r in test_rows]
 
     average = sum(y_train) / len(y_train)
-    baseline_rmse = rmse(y_test, [average] * len(y_test))
+    mean_rmse = rmse(y_test, [average] * len(y_test))
+
+    slots = {}
+    for r in train_rows:
+        slots.setdefault((r[0], r[1]), []).append(r[2])
+    slot_average = {key: sum(v) / len(v) for key, v in slots.items()}
+    slot_rmse = rmse(y_test, [slot_average.get((r[0], r[1]), average) for r in test_rows])
 
     model = RandomForestRegressor(n_estimators=100, random_state=42)
     model.fit(x_train, y_train)
     model_rmse = rmse(y_test, model.predict(x_test))
 
-    joblib.dump(model, MODEL_PATH)
+    joblib.dump(model, path or MODEL_PATH)
     return {
+        'rows': len(rows),
         'train_rows': len(train_rows),
         'test_rows': len(test_rows),
-        'baseline_rmse': round(baseline_rmse, 3),
+        'baseline_rmse': round(mean_rmse, 3),
+        'slot_average_rmse': round(slot_rmse, 3),
         'model_rmse': round(model_rmse, 3),
     }
 
 
-def predict(weekday, hour, holiday=0):
-    model = joblib.load(MODEL_PATH)
-    value = model.predict([[weekday, hour, holiday]])[0]
+def predict(weekday, hour, holiday=0, path=None):
+    model = joblib.load(path or MODEL_PATH)
+    value = model.predict([[weekday, hour]])[0]
     return max(0, min(40, round(value)))

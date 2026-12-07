@@ -1,12 +1,19 @@
+import base64
 from datetime import timedelta
+
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import User
-from transport.models import Stop, Route, RouteStop, Bus, Schedule
 from bookings.models import Booking
+from transport.models import Stop, Route, RouteStop, Bus, Schedule
+from .models import Payment
+
+KEY = base64.urlsafe_b64encode(b'p' * 32).decode()
 
 
+@override_settings(ENC_KEYS={'v1': KEY}, ENC_CURRENT_KEY_VERSION='v1')
 class PaymentFlowTest(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -55,3 +62,10 @@ class PaymentFlowTest(APITestCase):
         self.client.force_authenticate(user=other)
         res = self.pay('success')
         self.assertEqual(res.status_code, 404)
+
+    def test_reference_is_encrypted_in_database(self):
+        res = self.pay('success')
+        reference = res.data['reference']
+        payment = Payment.objects.get()
+        self.assertNotIn(reference, str(payment.reference_enc))
+        self.assertEqual(payment.get_reference(), reference)

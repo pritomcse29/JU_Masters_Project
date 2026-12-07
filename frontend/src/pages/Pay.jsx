@@ -45,6 +45,7 @@ export default function Pay() {
         <p><b>{booking.route}</b></p>
         <p className="text-sm">Departure: {when}</p>
         <p className="text-sm">From <b>{booking.boarding_name}</b> to <b>{booking.dropping_name}</b></p>
+        {booking.pickup_note && <p className="text-sm">Pickup spot: <b>{booking.pickup_note}</b></p>}
         <p className="text-sm">Seat: <b>{booking.seat_number}</b></p>
         <p className="text-lg font-bold text-brand">Total: {booking.fare} Tk</p>
 

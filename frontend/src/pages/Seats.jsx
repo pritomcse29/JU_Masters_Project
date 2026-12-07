@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { getSchedule, getSeats, createBooking } from '../api'
 
-
 export default function Seats() {
   const { id } = useParams()
   const [query] = useSearchParams()
@@ -12,7 +11,7 @@ export default function Seats() {
   const [selected, setSelected] = useState(null)
   const [boarding, setBoarding] = useState('')
   const [dropping, setDropping] = useState('')
-  const [message, setMessage] = useState('')
+  const [pickupNote, setPickupNote] = useState(query.get('pickup') || '')
   const [error, setError] = useState('')
 
   function load() {
@@ -21,7 +20,9 @@ export default function Seats() {
       const wanted = (query.get('from') || '').toLowerCase()
       const match = s.stops.find((x) => wanted && x.stop.toLowerCase().includes(wanted))
       setBoarding(match ? String(match.id) : String(s.stops[0].id))
-      setDropping(String(s.stops[s.stops.length - 1].id))
+      const wantedTo = (query.get('to') || '').toLowerCase()
+      const matchTo = s.stops.find((x) => wantedTo && x.stop.toLowerCase().includes(wantedTo))
+      setDropping(matchTo ? String(matchTo.id) : String(s.stops[s.stops.length - 1].id))
     })
     getSeats(id).then(setSeats)
   }
@@ -30,13 +31,13 @@ export default function Seats() {
 
   async function book() {
     setError('')
-    setMessage('')
     try {
       const booking = await createBooking({
         schedule: Number(id),
         seat_number: selected,
         boarding_stop: Number(boarding),
         dropping_stop: Number(dropping),
+        pickup_note: pickupNote,
       })
       navigate('/pay/' + booking.id)
     } catch (err) {
@@ -53,7 +54,7 @@ export default function Seats() {
     <div className="max-w-5xl mx-auto px-4 py-6 grid gap-6 md:grid-cols-2">
       <div className="bg-white border border-line rounded-xl p-5">
         <h2 className="font-semibold mb-1">{schedule.route}</h2>
-        <p className="text-sm text-gray-500 mb-4">{schedule.bus}</p>
+        <p className="text-sm text-gray-500 mb-4">{schedule.bus} ({schedule.bus_type_label})</p>
 
         <div className="flex gap-4 text-xs mb-4">
           <span className="flex items-center gap-1"><i className="w-4 h-4 border border-brand rounded inline-block" /> Free</span>
@@ -87,12 +88,24 @@ export default function Seats() {
 
       <div className="bg-white border border-line rounded-xl p-5 flex flex-col gap-3 h-fit">
         <h3 className="font-semibold">Your trip</h3>
-        <label className="text-sm">Boarding point
+        <label className="text-sm">Boarding stop
           <select className="w-full border border-line rounded-lg p-2 mt-1" value={boarding} onChange={(e) => setBoarding(e.target.value)}>
             {schedule.stops.map((x) => <option key={x.id} value={x.id}>{x.stop} ({x.time})</option>)}
           </select>
         </label>
-        <label className="text-sm">Dropping point
+        <label className="text-sm">Exact pickup spot (optional)
+          <input
+            className="w-full border border-line rounded-lg p-2 mt-1"
+            maxLength={120}
+            placeholder="Example: In front of FutureOn Academy"
+            value={pickupNote}
+            onChange={(e) => setPickupNote(e.target.value)}
+          />
+          <span className="text-xs text-gray-500">
+            If you board away from the stop, write the place here. The bus operator will see it on your ticket. The time above is for the stop, so be ready a little early.
+          </span>
+        </label>
+        <label className="text-sm">Dropping stop
           <select className="w-full border border-line rounded-lg p-2 mt-1" value={dropping} onChange={(e) => setDropping(e.target.value)}>
             {schedule.stops.map((x) => <option key={x.id} value={x.id}>{x.stop} ({x.time})</option>)}
           </select>
@@ -106,7 +119,6 @@ export default function Seats() {
         >
           Book Seat
         </button>
-        {message && <p className="text-green-600 text-sm">{message}</p>}
         {error && <p className="text-red-600 text-sm break-words">{error}</p>}
       </div>
     </div>

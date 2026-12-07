@@ -76,3 +76,22 @@ class BookingApiTest(APITestCase):
         self.assertEqual(res.status_code, 400)
         booking.refresh_from_db()
         self.assertEqual(booking.status, 'expired')
+
+    def test_pickup_note_saved_and_returned(self):
+        res = self.client.post('/api/bookings/', {
+            'schedule': self.schedule.id, 'seat_number': 8,
+            'boarding_stop': self.a.id, 'dropping_stop': self.b.id,
+            'pickup_note': '  In front of   FutureOn Academy ',
+        })
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data['pickup_note'], 'In front of FutureOn Academy')
+        mine = self.client.get('/api/bookings/my/')
+        self.assertEqual(mine.data[0]['pickup_note'], 'In front of FutureOn Academy')
+
+    def test_too_long_pickup_note_rejected(self):
+        res = self.client.post('/api/bookings/', {
+            'schedule': self.schedule.id, 'seat_number': 9,
+            'boarding_stop': self.a.id, 'dropping_stop': self.b.id,
+            'pickup_note': 'x' * 200,
+        })
+        self.assertEqual(res.status_code, 400)

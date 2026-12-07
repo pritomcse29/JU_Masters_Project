@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'encryption',
     'tickets',
     'forecast',
+    'audit',
 ]
 
 MIDDLEWARE = [

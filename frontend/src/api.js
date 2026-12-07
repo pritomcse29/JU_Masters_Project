@@ -96,4 +96,8 @@ export async function getDashboard() {
   const res = await api.get('/forecast/dashboard/')
   return res.data
 }
+export async function getBuses() {
+  const res = await api.get('/transport/buses/')
+  return res.data
+}
 export default api

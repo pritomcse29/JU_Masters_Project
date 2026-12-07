@@ -25,6 +25,7 @@ class RouteStop(models.Model):
         ordering = ['order']
         unique_together = ('route', 'order')
 
+
 class Bus(models.Model):
     BUS_TYPES = [
         ('ac', 'AC'),
@@ -38,17 +39,10 @@ class Bus(models.Model):
     def __str__(self):
         return f'{self.name} ({self.plate_number})'
 
-# class Bus(models.Model):
-#     name = models.CharField(max_length=100)
-#     plate_number = models.CharField(max_length=30, unique=True)
-#     total_seats = models.PositiveIntegerField(default=40)
-
-#     def __str__(self):
-#         return f'{self.name} ({self.plate_number})'
-
 
 class Schedule(models.Model):
     route = models.ForeignKey(Route, on_delete=models.CASCADE)
     bus = models.ForeignKey(Bus, on_delete=models.CASCADE)
     departure_time = models.DateTimeField()
     fare = models.DecimalField(max_digits=8, decimal_places=2)
+    is_synthetic = models.BooleanField(default=False)

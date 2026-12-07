@@ -9,7 +9,12 @@ export default function Verify() {
     setResult(null)
     try {
       const data = await verifyTicket(token.trim())
-      setResult({ type: 'ok', text: 'VALID ticket. Seat ' + data.seat + ', booking #' + data.booking })
+      // setResult({ type: 'ok', text: 'VALID ticket. Seat ' + data.seat + ', booking #' + data.booking })
+            const pickup = data.pickup_note ? '. Pickup spot: ' + data.pickup_note : ''
+      setResult({
+        type: 'ok',
+        text: 'VALID ticket. Seat ' + data.seat + ', booking #' + data.booking + '. Boarding stop: ' + data.boarding + pickup,
+      })
     } catch (err) {
       const status = err.response && err.response.status
       const data = err.response && err.response.data

@@ -20,6 +20,7 @@ class Booking(models.Model):
     seat_number = models.PositiveIntegerField()
     boarding_stop = models.ForeignKey(Stop, related_name='+', on_delete=models.PROTECT)
     dropping_stop = models.ForeignKey(Stop, related_name='+', on_delete=models.PROTECT)
+    pickup_note = models.CharField(max_length=120, blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)

@@ -13,11 +13,14 @@ class BookingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Booking
         fields = [
-            'id', 'schedule', 'seat_number', 'boarding_stop', 'dropping_stop', 'status',
-            'created_at', 'expires_at',
+            'id', 'schedule', 'seat_number', 'boarding_stop', 'dropping_stop', 'pickup_note',
+            'status', 'created_at', 'expires_at',
             'route', 'departure_time', 'fare', 'boarding_name', 'dropping_name',
         ]
         read_only_fields = ['id', 'status', 'created_at', 'expires_at']
+
+    def validate_pickup_note(self, value):
+        return ' '.join(value.split())
 
     def validate(self, data):
         release_expired_bookings()

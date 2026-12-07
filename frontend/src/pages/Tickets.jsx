@@ -47,7 +47,9 @@ export default function Tickets() {
               <div>
                 <h3 className="font-semibold">{b.route}</h3>
                 <p className="text-sm text-gray-500">{new Date(b.departure_time).toLocaleString('en-GB')}</p>
-                <p className="text-sm">{b.boarding_name} to {b.dropping_name} | Seat <b>{b.seat_number}</b></p>
+                
+              <p className="text-sm">{b.boarding_name} to {b.dropping_name} | Seat <b>{b.seat_number}</b></p>
+                              {b.pickup_note && <p className="text-sm text-gray-600">Pickup spot: {b.pickup_note}</p>}
               </div>
               <span className={'text-xs px-2 py-1 rounded-full ' + badge[b.status]}>{b.status}</span>
             </div>
